@@ -1,4 +1,10 @@
-const CACHE_NAME = "frame-coach-v25";
+// 每次改完代码、重新发布之前，务必把这个版本号 +1。
+// 原因：assets/app.js 和 assets/index.css 的文件名是不带 hash 的固定名，
+// 浏览器只会因为 sw.js 这个文件"字节变了"才认为有新版本；不 +1 的话，
+// 老用户会一直吃缓存里的旧 app.js（要连开两次才慢慢换成新的，还可能
+// 出现 index.html 与 app.js 版本对不上的中间态）。+1 之后 install 会重新
+// 预缓存整个外壳，activate 再删掉旧缓存，用户下次打开就是干净的新版。
+const CACHE_NAME = "frame-coach-v26";
 
 // M0.7：全部改成「相对于本 Service Worker 的作用域」的写法。
 // 这样同一份产物放在域名根目录，或放在任意子目录（例如 GitHub Pages 的
