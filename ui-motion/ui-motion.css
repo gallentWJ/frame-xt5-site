@@ -1,0 +1,333 @@
+/* ============================================================================
+   ui-motion.css · 十个标准 UI 动效（样式层）
+   配套文档：UI-MOTION-SPEC.md        脚本：ui-motion/ui-motion.js
+   引入：
+     <link rel="stylesheet" href="ui-motion/ui-motion.css">
+     <script src="ui-motion/ui-motion.js" defer></script>
+     <html class="um-js">  ← head 内联一行即可（见 SPEC「接入方式」）
+   命名：类 .um-*   变量 --um-*   声明式 data-um="hover|drop|magnet|cursor|spot|tilt|reveal|sticky|smooth|top"
+   铁律：只动 transform / opacity / filter / backdrop-filter / background-color
+   ========================================================================== */
+
+/* ============================================================ 00 · 令牌 */
+:root{
+  /* 缓动 */
+  --um-ease-out:cubic-bezier(.22,.61,.36,1);        /* 标准缓出 */
+  --um-ease-in-out:cubic-bezier(.65,0,.35,1);
+  --um-ease-spring:cubic-bezier(.34,1.56,.64,1);    /* 弹簧回弹 */
+  --um-accent:#2f6bff;
+
+  /* 01 悬停反馈 HOVER */
+  --um-hover-lift:2px;
+  --um-hover-dur:150ms;
+  --um-hover-darken:.08;                            /* 背景加深 8% */
+  --um-shadow-rest:0 1px 3px rgba(16,24,40,.10);
+  --um-shadow-hover:0 8px 24px rgba(16,24,40,.16);
+
+  /* 02 下拉菜单 DROP */
+  --um-drop-dur:200ms;
+  --um-drop-delay-in:120ms;
+  --um-drop-delay-out:300ms;
+  --um-drop-gap:8px;
+
+  /* 03 磁吸按钮 MAGNET */
+  --um-magnet-range:80px;
+  --um-magnet-ratio:.30;
+  --um-magnet-max:12px;
+  --um-magnet-dur:320ms;
+
+  /* 04 自定义光标 CURSOR */
+  --um-cursor-dot:12px;
+  --um-cursor-ring:48px;
+  --um-cursor-lag:.18;                              /* 环形跟随延迟系数 */
+  --um-cursor-color:#2f6bff;
+
+  /* 05 光标聚光 SPOT */
+  --um-spot-radius:240px;
+  --um-spot-alpha:.15;
+  --um-spot-rgb:255,255,255;
+  --um-spot-border:rgba(120,170,255,.9);
+
+  /* 06 倾斜卡片 TILT */
+  --um-tilt-max:8deg;
+  --um-tilt-perspective:1000px;
+  --um-tilt-scale:1.02;
+  --um-tilt-dur:300ms;
+
+  /* 07 滚动渐显 REVEAL */
+  --um-reveal-shift:24px;
+  --um-reveal-dur:400ms;
+  --um-reveal-stagger:80ms;
+  --um-reveal-threshold:.15;
+
+  /* 08 导航吸顶 STICKY */
+  --um-sticky-h:80px;
+  --um-sticky-h-shrink:64px;
+  --um-sticky-dur:200ms;
+  --um-sticky-trigger:80px;
+  --um-sticky-blur:12px;
+
+  /* 09 平滑滚动 SMOOTH */
+  --um-smooth-dur:600ms;
+  --um-smooth-offset:64px;
+
+  /* 10 回到顶部 TOP */
+  --um-top-size:48px;
+  --um-top-inset:24px;
+  --um-top-dur:500ms;
+  --um-top-fade:240ms;
+}
+
+/* 锚点跳转统一预留吸顶高度：对所有 :target / scrollIntoView 生效 */
+html{scroll-padding-top:var(--um-smooth-offset)}
+
+/* ================================================== 01 · 悬停反馈 HOVER */
+/* 用法：<button class="um-hover"> 或 data-um="hover"
+   只需可达性：:focus-visible 与 :hover 同等反馈；触屏不触发（媒体查询守卫）
+   注意：占用 ::after（若组件已用 ::after，改加 .um-hover-alt，走 ::before） */
+.um-hover,.um-hover-alt{
+  position:relative;isolation:isolate;cursor:pointer;
+  box-shadow:var(--um-shadow-rest);
+  transition:transform var(--um-hover-dur) var(--um-ease-out),
+             box-shadow var(--um-hover-dur) var(--um-ease-out),
+             border-color var(--um-hover-dur) var(--um-ease-out),
+             color var(--um-hover-dur) var(--um-ease-out);
+}
+.um-hover::after,.um-hover-alt::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  background:#000;opacity:0;pointer-events:none;
+  transition:opacity var(--um-hover-dur) var(--um-ease-out);
+}
+@media (hover:hover) and (pointer:fine){
+  .um-hover:hover,.um-hover:focus-visible,
+  .um-hover-alt:hover,.um-hover-alt:focus-visible{
+    transform:translateY(calc(-1 * var(--um-hover-lift)));
+    box-shadow:var(--um-shadow-hover);
+  }
+  .um-hover:hover::after,.um-hover:focus-visible::after,
+  .um-hover-alt:hover::before,.um-hover-alt:focus-visible::before{
+    opacity:var(--um-hover-darken);
+  }
+  /* 按下时下沉，给出「按到了」的确定感 */
+  .um-hover:active,.um-hover-alt:active{
+    transform:translateY(0) scale(.985);
+    transition-duration:80ms;
+  }
+}
+
+/* ================================================== 02 · 下拉菜单 DROP */
+/* 用法：<div class="um-drop" data-um="drop">
+          <button class="um-drop__trigger" aria-expanded="false">菜单</button>
+          <div class="um-drop__menu">…</div>
+        </div> */
+.um-drop{position:relative;display:inline-block}
+.um-drop__menu{
+  position:absolute;top:100%;left:0;min-width:200px;z-index:60;
+  opacity:0;visibility:hidden;
+  transform:translateY(calc(-1 * var(--um-drop-gap)));
+  transform-origin:top center;
+  transition:opacity var(--um-drop-dur) var(--um-ease-out),
+             transform var(--um-drop-dur) var(--um-ease-out),
+             visibility 0s linear var(--um-drop-dur);
+}
+/* 空隙桥接：菜单与触发项之间不留「鼠标黑洞」，斜向移入不断线 */
+.um-drop__menu::before{
+  content:"";position:absolute;left:0;right:0;
+  top:calc(-1 * var(--um-drop-gap));height:var(--um-drop-gap);
+}
+.um-drop.is-open .um-drop__menu{
+  opacity:1;visibility:visible;transform:translateY(0);
+  transition-delay:0s;
+  transition:opacity var(--um-drop-dur) var(--um-ease-out),
+             transform var(--um-drop-dur) var(--um-ease-out),
+             visibility 0s;
+}
+.um-drop__trigger{cursor:pointer}
+.um-drop__trigger[aria-expanded="true"]{color:var(--um-accent)}
+
+/* ================================================== 03 · 磁吸按钮 MAGNET */
+/* 用法：<button class="um-magnet" data-um="magnet">  ；位移由 JS 写 --um-mag-x/y */
+.um-magnet{
+  --um-mag-x:0px;--um-mag-y:0px;
+  transform:translate3d(var(--um-mag-x),var(--um-mag-y),0);
+  transition:transform var(--um-magnet-dur) var(--um-ease-spring);
+  will-change:transform;
+}
+.um-magnet.is-magnetizing{transition:transform 90ms linear}  /* 跟随期收紧，松手回弹 */
+@media (prefers-reduced-motion:reduce),(hover:none){
+  .um-magnet{transform:none;transition:none}
+}
+
+/* ================================================== 04 · 自定义光标 CURSOR */
+/* 只在精细指针 + 可悬停设备启用；触屏完全不加载 */
+.um-cursor-dot,.um-cursor-ring{
+  position:fixed;top:0;left:0;z-index:9999;pointer-events:none;
+  border-radius:50%;opacity:0;
+  transition:opacity 200ms var(--um-ease-out),width 220ms var(--um-ease-out),
+             height 220ms var(--um-ease-out),background-color 220ms var(--um-ease-out),
+             border-color 220ms var(--um-ease-out);
+}
+.um-cursor-dot{
+  width:var(--um-cursor-dot);height:var(--um-cursor-dot);
+  background:var(--um-cursor-color);
+  margin:calc(var(--um-cursor-dot) / -2) 0 0 calc(var(--um-cursor-dot) / -2);
+}
+.um-cursor-ring{
+  width:var(--um-cursor-dot);height:var(--um-cursor-dot);
+  margin:calc(var(--um-cursor-dot) / -2) 0 0 calc(var(--um-cursor-dot) / -2);
+  background:transparent;border:1.5px solid var(--um-cursor-color);
+}
+html.um-cursor-on .um-cursor-dot,html.um-cursor-on .um-cursor-ring{opacity:1}
+/* 命中可点元素：放大成 48px 半透明圆环，圆环空心不遮字 */
+html.um-cursor-on .um-cursor-ring.is-target{
+  width:var(--um-cursor-ring);height:var(--um-cursor-ring);
+  margin:calc(var(--um-cursor-ring) / -2) 0 0 calc(var(--um-cursor-ring) / -2);
+  background:color-mix(in srgb,var(--um-cursor-color) 14%,transparent);
+  border-color:var(--um-cursor-color);
+}
+@media (hover:hover) and (pointer:fine){
+  /* 默认光标隐藏，但文本框/可编辑区保留原生光标，保证可用性 */
+  html.um-cursor-on,html.um-cursor-on *{cursor:none}
+  html.um-cursor-on input,html.um-cursor-on textarea,
+  html.um-cursor-on select,html.um-cursor-on [contenteditable="true"]{cursor:auto}
+}
+@media (hover:none),(pointer:coarse){
+  .um-cursor-dot,.um-cursor-ring{display:none}
+}
+
+/* ================================================== 05 · 光标聚光 SPOT */
+/* 用法：<section class="um-spot"><div class="um-spot-card">…</div></section> */
+.um-spot{position:relative;isolation:isolate;
+  background:radial-gradient(120% 120% at 50% 0%,#1b2130 0%,#0e1219 60%,#0a0d12 100%)}
+.um-spot::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  opacity:0;transition:opacity 300ms var(--um-ease-out);
+  background:radial-gradient(var(--um-spot-radius) circle at var(--um-mx,50%) var(--um-my,50%),
+             rgba(var(--um-spot-rgb),var(--um-spot-alpha)) 0%,transparent 70%);
+}
+.um-spot.is-on::before{opacity:1}
+.um-spot>*{position:relative;z-index:1}          /* 内容压在光圈之上，不被冲淡 */
+.um-spot-card{position:relative;z-index:2;border-radius:14px}
+/* 只有落在光圈里的那圈边框被点亮（1px ring，用 mask 抠出） */
+.um-spot-card::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  opacity:0;transition:opacity 300ms var(--um-ease-out);
+  background:radial-gradient(var(--um-spot-radius) circle at var(--um-mx,50%) var(--um-my,50%),
+             var(--um-spot-border) 0%,transparent 70%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+          mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+          mask-composite:exclude;
+}
+.um-spot.is-on .um-spot-card::after{opacity:1}
+
+/* ================================================== 06 · 倾斜卡片 TILT */
+/* 用法：<div class="um-tilt" data-um="tilt"><div class="um-tilt__inner">…</div></div> */
+.um-tilt{
+  --um-rx:0deg;--um-ry:0deg;--um-tilt-s:1;
+  perspective:var(--um-tilt-perspective);
+  transition:transform var(--um-tilt-dur) var(--um-ease-out);
+}
+.um-tilt__inner{
+  position:relative;transform-style:preserve-3d;border-radius:inherit;
+  transform:rotateX(var(--um-rx)) rotateY(var(--um-ry)) scale(var(--um-tilt-s));
+  /* 过渡交给 JS 逐帧 lerp（进入/复位共用一条路径，约 300ms 视觉复位）；
+     这里只保留阴影过渡，避免 CSS 过渡与逐帧写值互相打架 */
+  transition:box-shadow var(--um-tilt-dur) var(--um-ease-out);
+}
+.um-tilt.is-active .um-tilt__inner{--um-tilt-s:var(--um-tilt-scale)}
+/* 优化项：随指针移动的高光，让倾斜更「有实体感」 */
+.um-tilt__glare{
+  position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
+  transition:opacity var(--um-tilt-dur) var(--um-ease-out);
+  background:radial-gradient(320px circle at var(--um-gx,50%) var(--um-gy,50%),
+             rgba(255,255,255,.18),transparent 60%);
+}
+.um-tilt.is-active .um-tilt__glare{opacity:1}
+@media (hover:none),(pointer:coarse),(prefers-reduced-motion:reduce){
+  .um-tilt__inner{transform:none}
+}
+
+/* ================================================== 07 · 滚动渐显 REVEAL */
+/* 无 JS 时内容必须可见：隐藏规则挂在 html.um-js 下 */
+.um-reveal{
+  opacity:1;transform:none;
+  transition:opacity var(--um-reveal-dur) var(--um-ease-out),
+             transform var(--um-reveal-dur) var(--um-ease-out);
+  will-change:opacity,transform;
+}
+html.um-js .um-reveal:not(.is-in){
+  opacity:0;transform:translateY(var(--um-reveal-shift));
+}
+html.um-js .um-reveal.is-in{opacity:1;transform:none}
+/* 播完即回收 will-change，避免长页面常驻合成层 */
+html.um-js .um-reveal.is-settled{will-change:auto}
+
+/* ================================================== 08 · 导航吸顶 STICKY */
+.um-sticky{
+  position:sticky;top:0;z-index:50;
+  display:flex;align-items:center;
+  height:var(--um-sticky-h);
+  background:transparent;
+  transition:height var(--um-sticky-dur) var(--um-ease-out),
+             background-color var(--um-sticky-dur) var(--um-ease-out),
+             box-shadow var(--um-sticky-dur) var(--um-ease-out),
+             backdrop-filter var(--um-sticky-dur) var(--um-ease-out);
+}
+.um-sticky.is-shrunk{
+  height:var(--um-sticky-h-shrink);
+  background-color:rgba(255,255,255,.72);
+  -webkit-backdrop-filter:blur(var(--um-sticky-blur)) saturate(1.5);
+          backdrop-filter:blur(var(--um-sticky-blur)) saturate(1.5);
+  box-shadow:0 1px 2px rgba(16,24,40,.06),0 10px 30px -18px rgba(16,24,40,.35);
+}
+/* 不支持毛玻璃时退回更实的底色，保证对比度 */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .um-sticky.is-shrunk{background-color:rgba(255,255,255,.94)}
+}
+
+/* ================================================== 09 · 平滑滚动 SMOOTH */
+.um-smooth-list a[aria-current="true"]{
+  color:var(--um-accent);font-weight:600;
+}
+.um-smooth-list a{transition:color 200ms var(--um-ease-out)}
+/* 滚动条小优化：滚动过程中不触发 hover 抖动 */
+html.um-scrolling *{pointer-events:none}
+html.um-scrolling{scroll-behavior:auto}
+
+/* ================================================== 10 · 回到顶部 TOP */
+.um-top{
+  position:fixed;right:var(--um-top-inset);bottom:var(--um-top-inset);z-index:80;
+  width:var(--um-top-size);height:var(--um-top-size);border:0;border-radius:50%;
+  display:grid;place-items:center;cursor:pointer;
+  background:#fff;color:#1f2937;
+  box-shadow:0 6px 20px rgba(16,24,40,.18);
+  opacity:0;visibility:hidden;transform:translateY(8px);
+  transition:opacity var(--um-top-fade) var(--um-ease-out),
+             transform var(--um-top-fade) var(--um-ease-out),
+             box-shadow var(--um-hover-dur) var(--um-ease-out),
+             visibility 0s linear var(--um-top-fade);
+}
+.um-top.is-on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+@media (hover:hover) and (pointer:fine){
+  .um-top:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(16,24,40,.24)}
+  .um-top:active{transform:translateY(0) scale(.94)}
+}
+.um-top:focus-visible{outline:2px solid var(--um-accent);outline-offset:3px}
+
+/* ============================================ 99 · 降级：减少动态偏好 */
+@media (prefers-reduced-motion:reduce){
+  :root{
+    --um-hover-dur:1ms;--um-drop-dur:1ms;--um-magnet-dur:1ms;
+    --um-tilt-dur:1ms;--um-reveal-dur:1ms;--um-reveal-shift:0px;
+    --um-sticky-dur:1ms;--um-top-fade:1ms;
+  }
+  .um-reveal{opacity:1 !important;transform:none !important}
+  .um-tilt__inner{transform:none !important}
+  .um-cursor-dot,.um-cursor-ring{display:none !important}
+}
+/* 打印：一切动效静态化 */
+@media print{
+  .um-cursor-dot,.um-cursor-ring,.um-top{display:none !important}
+  .um-reveal{opacity:1 !important;transform:none !important}
+}

@@ -1,0 +1,25 @@
+{
+  "name": "框景 FRAME｜旅行摄影私教",
+  "short_name": "框景 FRAME",
+  "description": "为富士 X-T5 与 XF16-80mm 定制的旅行摄影学习、作品复盘与每日打卡应用。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#111111",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
