@@ -4,7 +4,7 @@
 // 老用户会一直吃缓存里的旧 app.js（要连开两次才慢慢换成新的，还可能
 // 出现 index.html 与 app.js 版本对不上的中间态）。+1 之后 install 会重新
 // 预缓存整个外壳，activate 再删掉旧缓存，用户下次打开就是干净的新版。
-const CACHE_NAME = "frame-coach-v26";
+const CACHE_NAME = "frame-coach-v27";
 
 // M0.7：全部改成「相对于本 Service Worker 的作用域」的写法。
 // 这样同一份产物放在域名根目录，或放在任意子目录（例如 GitHub Pages 的
